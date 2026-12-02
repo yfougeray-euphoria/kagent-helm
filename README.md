@@ -13,16 +13,14 @@ Le chart kagent 1.x **ne déploie aucune base** : il lui faut un PostgreSQL déj
 
 Les pods doivent joindre l'instance, le plus simple est son **IP privée** depuis le VPC du cluster GKE.
 
-```bash
-gcloud sql databases create kagent --instance=<INSTANCE>
-```
+`db-setup.sh` crée la base `kagent` si elle n'existe pas, puis les rôles, les logins et le schéma.
 
 Mots de passe en hexadécimal, pour ne rien avoir à échapper dans les URLs :
 
 ```bash
 export KAGENT_OWNER_PASSWORD=$(openssl rand -hex 24)
 export KAGENT_READWRITE_PASSWORD=$(openssl rand -hex 24)
-export ADMIN_CONNECTION_STRING='postgresql://postgres:<ADMIN_PWD>@<IP_PRIVEE>:5432/kagent?sslmode=require'
+export ADMIN_CONNECTION_STRING='postgresql://postgres:<ADMIN_PWD>@<IP_PRIVEE>:5432/?sslmode=require'   # sans nom de base
 ./db-setup.sh      # psql >= 15, depuis une machine qui voit l'instance
 ```
 
