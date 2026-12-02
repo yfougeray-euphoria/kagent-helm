@@ -1,4 +1,5 @@
--- Copie de go/core/pkg/postgressetup/setup.sql (kagent-dev/kagent, branche main, 2026-12-02).
+-- Copie de go/core/pkg/postgressetup/setup.sql (kagent-dev/kagent, branche main, 2026-12-02),
+-- + un ajout local marqué "Ajout local" pour les admins non superuser (Cloud SQL).
 -- Copyright 2026 The Kagent Authors. Licensed under the Apache License, Version 2.0.
 --
 -- Creates Kagent's owner and read/write roles, their login users, and the
@@ -66,6 +67,11 @@ BEGIN
 
     EXECUTE format('GRANT %I TO %I', owner_role, owner_user);
     EXECUTE format('GRANT %I TO %I', readwrite_role, readwrite_user);
+    -- Ajout local (Cloud SQL) : l'admin n'est pas superuser ; depuis PG16 il doit être
+    -- membre de owner_role pour CREATE SCHEMA ... AUTHORIZATION et ALTER DEFAULT PRIVILEGES.
+    IF NOT pg_has_role(current_user, owner_role, 'SET') THEN
+        EXECUTE format('GRANT %I TO %I', owner_role, current_user);
+    END IF;
 
     SELECT pg_get_userbyid(nspowner) INTO schema_owner FROM pg_namespace WHERE nspname = schema_name;
     IF NOT FOUND THEN
