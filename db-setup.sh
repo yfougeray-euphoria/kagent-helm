@@ -4,7 +4,7 @@
 #   export ADMIN_CONNECTION_STRING='postgresql://postgres:...@HOST:5432/?sslmode=require'   # SANS nom de base
 #   export KAGENT_OWNER_PASSWORD=... KAGENT_READWRITE_PASSWORD=...
 #   ./db-setup.sh
-# Requiert psql >= 15 (\getenv).
+# Mots de passe passés en --set (compatible psql < 15) : visibles dans ps le temps du script.
 set -euo pipefail
 : "${ADMIN_CONNECTION_STRING:?}" "${KAGENT_OWNER_PASSWORD:?}" "${KAGENT_READWRITE_PASSWORD:?}"
 DB=kagent
@@ -21,6 +21,6 @@ PGDATABASE=$DB psql "$ADMIN_CONNECTION_STRING" --no-psqlrc --set=ON_ERROR_STOP=1
   --set=kagent_owner_user=kagent_owner_user \
   --set=kagent_readwrite_role=kagent_readwrite \
   --set=kagent_readwrite_user=kagent_readwrite_user \
-  --command='\getenv kagent_owner_password KAGENT_OWNER_PASSWORD' \
-  --command='\getenv kagent_readwrite_password KAGENT_READWRITE_PASSWORD' \
+  --set=kagent_owner_password="$KAGENT_OWNER_PASSWORD" \
+  --set=kagent_readwrite_password="$KAGENT_READWRITE_PASSWORD" \
   --file="$(dirname "$0")/setup.sql"
