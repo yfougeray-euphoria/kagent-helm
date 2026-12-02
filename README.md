@@ -21,7 +21,7 @@ Mots de passe en hexadécimal, pour ne rien avoir à échapper dans les URLs :
 export KAGENT_OWNER_PASSWORD=$(openssl rand -hex 24)
 export KAGENT_READWRITE_PASSWORD=$(openssl rand -hex 24)
 export ADMIN_CONNECTION_STRING='postgresql://postgres:<ADMIN_PWD>@<IP_PRIVEE>:5432/?sslmode=require'   # sans nom de base
-./db-setup.sh      # psql >= 15, depuis une machine qui voit l'instance
+./db-setup.sh      # depuis une machine qui voit l'instance
 ```
 
 Le script peut être relancé sans risque, mais il faut repasser **les mêmes** mots de passe à chaque fois (une variable vide supprime le mot de passe).
