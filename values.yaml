@@ -34,6 +34,18 @@ config:
       role: kagent_readwrite
     vectorEnabled: false                     # true = pgvector requis dans le schéma "extensions"
 
+# --- Controller : laisser le temps aux migrations au démarrage ---
+# Le défaut du chart (~60 s) tue le pod pendant les migrations -> "context canceled".
+# Une valeur ici remplace toute la sonde par défaut, d'où le httpGet.
+controller:
+  startupProbe:
+    httpGet:
+      path: /health
+      port: http
+    initialDelaySeconds: 15
+    periodSeconds: 10
+    failureThreshold: 60                     # ~10 min
+
 # --- UI : port-forward uniquement ---
 ui:
   service:
