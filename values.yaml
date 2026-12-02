@@ -1,0 +1,44 @@
+# kagent - values pour helm (chart oci://ghcr.io/kagent-dev/kagent/helm/kagent)
+# Référence complète : helm show values oci://ghcr.io/kagent-dev/kagent/helm/kagent --version <version>
+
+# --- LLM : passerelle OpenAI-compatible (Bifrost, agentgateway, ...) ---
+providers:
+  default: openAI
+  openAI:
+    provider: OpenAI
+    model: "CHANGE_ME"                       # nom du modèle tel qu'exposé par la passerelle (ex: openai/gpt-5-mini, anthropic/claude-...)
+    apiKeySecretRef: kagent-llm-gateway      # Secret créé à la main (voir README)
+    apiKeySecretKey: API_KEY
+    config:                                  # rendu dans spec.openAI du ModelConfig généré
+      baseUrl: "https://CHANGE_ME/v1"        # URL de la passerelle, suffixe /v1 inclus
+      apiFormat: chatCompletions             # le défaut du chart est "responses", que toutes les passerelles ne gèrent pas
+    # tls:
+    #   disableVerify: false
+
+# --- Base : Cloud SQL PostgreSQL (le chart ne déploie aucune base) ---
+database:
+  postgres:
+    ownerConnectionStringSecretRef:
+      name: kagent-postgres-owner
+      key: ownerConnectionString
+    readWriteConnectionStringSecretRef:
+      name: kagent-postgres-readwrite
+      key: readWriteConnectionString
+
+config:
+  database:
+    schema: kagent
+    owner:
+      role: kagent_owner
+    readWrite:
+      role: kagent_readwrite
+    vectorEnabled: false                     # true = pgvector requis dans le schéma "extensions"
+
+# --- UI : port-forward uniquement ---
+ui:
+  service:
+    type: ClusterIP
+  route:
+    enabled: false                           # Route OpenShift, absente sur GKE
+  httpRoute:
+    enabled: false
