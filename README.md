@@ -15,11 +15,11 @@ Les pods doivent joindre l'instance, le plus simple est son **IP privée** depui
 
 `db-setup.sh` crée la base `kagent` si elle n'existe pas, puis les rôles, les logins et le schéma.
 
-Mots de passe en hexadécimal, pour ne rien avoir à échapper dans les URLs :
+Mots de passe sans caractère à échapper dans les URLs. Le préfixe `Kg-` satisfait la politique Cloud SQL (une minuscule, une majuscule, un caractère non alphabétique) :
 
 ```bash
-export KAGENT_OWNER_PASSWORD=$(openssl rand -hex 24)
-export KAGENT_READWRITE_PASSWORD=$(openssl rand -hex 24)
+export KAGENT_OWNER_PASSWORD="Kg-$(openssl rand -hex 24)"
+export KAGENT_READWRITE_PASSWORD="Kg-$(openssl rand -hex 24)"
 export ADMIN_CONNECTION_STRING='postgresql://postgres:<ADMIN_PWD>@<IP_PRIVEE>:5432/?sslmode=require'   # sans nom de base
 ./db-setup.sh      # psql >= 15, depuis une machine qui voit l'instance
 ```
