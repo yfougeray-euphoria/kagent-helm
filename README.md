@@ -59,3 +59,34 @@ KAGENT_VERSION=x.y.z ./install.sh   # autre version
 kubectl -n kagent port-forward svc/kagent-ui 8080:8080
 ```
 puis http://localhost:8080
+
+## Debug
+
+### Le controller redémarre sans log (`context canceled`, startup probe failed)
+
+Il est presque toujours bloqué sur la connexion à Cloud SQL. Les `connection refused` sur `<IP du pod>:8083/health` viennent de la sonde : le serveur HTTP ne démarre qu'après les migrations.
+
+Tester la connexion **depuis le cluster**, avec le même Secret que le controller (pod jetable) :
+
+```bash
+kubectl -n kagent run pgtest --rm -it --restart=Never --image=postgres:17 \
+  --env="URL=$(kubectl -n kagent get secret kagent-postgres-owner -o jsonpath='{.data.ownerConnectionString}' | base64 -d)" \
+  -- sh -c 'PGCONNECT_TIMEOUT=10 psql "$URL" -c "select current_user"'
+```
+
+| Résultat | Cause |
+|---|---|
+| `kagent_owner_user` | Réseau OK, chercher ailleurs : `kubectl -n kagent logs deploy/kagent-controller --all-containers --previous` |
+| `timeout expired` | Le cluster ne joint pas l'IP : utiliser l'IP **privée** de l'instance, accessible depuis le VPC du cluster |
+| `connection refused` / `no route to host` | Mauvaise IP ou mauvais port |
+| `password authentication failed` | Le Secret ne correspond pas aux mots de passe passés à `db-setup.sh` |
+| Erreur SSL / certificat | L'instance exige des certificats clients |
+
+IP utilisée par le controller (entre `@` et `:5432`) et IPs de l'instance :
+
+```bash
+kubectl -n kagent get secret kagent-postgres-owner -o jsonpath='{.data.ownerConnectionString}' | base64 -d; echo
+gcloud sql instances describe <INSTANCE> --format='table(ipAddresses[].type, ipAddresses[].ipAddress)'
+```
+
+Après correction d'un Secret : `kubectl -n kagent rollout restart deploy/kagent-controller` (pas de relecture à chaud).
